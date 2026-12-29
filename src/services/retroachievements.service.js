@@ -1,11 +1,12 @@
 /**
  * retroachievements.service.js
  *
- * Integração com a API pública do RetroAchievements (https://retroachievements.org).
+ * Integração com a API do RetroAchievements (https://retroachievements.org).
  *
- * O RetroAchievements é um serviço de conquistas/troféus para jogos retro.
- * Ele tem uma API REST pública que não requer segredo no cliente — só um
- * username e web API key cadastrados em retroachievements.org/settings.
+ * SOMENTE SERVIDOR: este módulo lê RA_USERNAME e RA_API_KEY (sem
+ * NEXT_PUBLIC_), então a chave nunca é enviada ao navegador. Componentes
+ * client devem chamar a rota /api/retroachievements/[gameId], que usa
+ * este service no servidor. Não importe este arquivo em código client.
  *
  * Endpoints usados:
  *  - /API/API_GetGame.php          → info do jogo pelo RA game ID
@@ -14,7 +15,7 @@
  *  - /API/API_GetUserRecentlyPlayedGames.php → jogos recentes do usuário
  *
  * Uso:
- *  - Preencha NEXT_PUBLIC_RA_USERNAME e NEXT_PUBLIC_RA_API_KEY no .env.local
+ *  - Preencha RA_USERNAME e RA_API_KEY no .env.local (só servidor)
  *  - Para buscar conquistas de um jogo, você precisa do "RA Game ID" —
  *    veja em https://retroachievements.org/game/<id>
  *  - A tabela `games` do Supabase pode ter um campo `ra_game_id` (integer)
@@ -24,8 +25,8 @@
 const RA_BASE = 'https://retroachievements.org/API';
 
 function getCredentials() {
-  const username = process.env.NEXT_PUBLIC_RA_USERNAME;
-  const apiKey = process.env.NEXT_PUBLIC_RA_API_KEY;
+  const username = process.env.RA_USERNAME;
+  const apiKey = process.env.RA_API_KEY;
   return { username, apiKey, configured: Boolean(username && apiKey) };
 }
 
@@ -39,7 +40,7 @@ export async function getGameAchievements(raGameId) {
   if (!configured) return [];
 
   try {
-    const url = `${RA_BASE}/API_GetGame.php?z=${username}&y=${apiKey}&i=${raGameId}`;
+    const url = `${RA_BASE}/API_GetGame.php?z=${encodeURIComponent(username)}&y=${encodeURIComponent(apiKey)}&i=${encodeURIComponent(raGameId)}`;
     const res = await fetch(url, { next: { revalidate: 3600 } });
     if (!res.ok) return [];
     const data = await res.json();
@@ -64,7 +65,7 @@ export async function getGameWithUserProgress(raGameId, raUsername) {
 
   try {
     const u = raUsername || username;
-    const url = `${RA_BASE}/API_GetGameInfoAndUserProgress.php?z=${username}&y=${apiKey}&u=${u}&g=${raGameId}`;
+    const url = `${RA_BASE}/API_GetGameInfoAndUserProgress.php?z=${encodeURIComponent(username)}&y=${encodeURIComponent(apiKey)}&u=${encodeURIComponent(u)}&g=${encodeURIComponent(raGameId)}`;
     const res = await fetch(url, { next: { revalidate: 300 } });
     if (!res.ok) return null;
     const data = await res.json();
@@ -98,7 +99,7 @@ export async function getGameInfo(raGameId) {
   if (!configured) return null;
 
   try {
-    const url = `${RA_BASE}/API_GetGame.php?z=${username}&y=${apiKey}&i=${raGameId}`;
+    const url = `${RA_BASE}/API_GetGame.php?z=${encodeURIComponent(username)}&y=${encodeURIComponent(apiKey)}&i=${encodeURIComponent(raGameId)}`;
     const res = await fetch(url, { next: { revalidate: 3600 } });
     if (!res.ok) return null;
     const data = await res.json();

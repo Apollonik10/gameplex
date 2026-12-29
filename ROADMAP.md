@@ -117,5 +117,5 @@ src/
 | `SUPABASE_SERVICE_ROLE` | ✅ | Service role key (scripts) |
 | `RAWG_API_KEY` | 🔧 Enrich | Chave RAWG (só para `npm run enrich`) |
 | `YOUTUBE_API_KEY` | ✅ | Chave YouTube Data API v3 |
-| `NEXT_PUBLIC_RA_USERNAME` | 🏆 RetroAch. | Username no RetroAchievements |
-| `NEXT_PUBLIC_RA_API_KEY` | 🏆 RetroAch. | Web API Key do RetroAchievements |
+| `RA_USERNAME` | 🏆 RetroAch. | Username no RetroAchievements (só servidor) |
+| `RA_API_KEY` | 🏆 RetroAch. | Web API Key do RetroAchievements (só servidor) |

@@ -4,7 +4,10 @@ import { createClient } from '@supabase/supabase-js';
 export async function GET(request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
-  const next = searchParams.get('next') ?? '/';
+  const rawNext = searchParams.get('next') ?? '/';
+  // So caminho interno: evita open redirect para outro site
+  const next =
+    rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/';
 
   if (code) {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

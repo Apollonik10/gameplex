@@ -109,8 +109,8 @@ npm run build
 | `SUPABASE_SERVICE_ROLE` | ✅ | Service role key (scripts) |
 | `RAWG_API_KEY` | 🔧 Enrich | Chave RAWG (só para `npm run enrich`) |
 | `YOUTUBE_API_KEY` | ✅ | Chave YouTube Data API v3 |
-| `NEXT_PUBLIC_RA_USERNAME` | 🏆 | Username no RetroAchievements |
-| `NEXT_PUBLIC_RA_API_KEY` | 🏆 | Web API Key do RetroAchievements |
+| `RA_USERNAME` | 🏆 | Username no RetroAchievements (só servidor) |
+| `RA_API_KEY` | 🏆 | Web API Key do RetroAchievements (só servidor) |
 
 ---
 
@@ -131,7 +131,7 @@ npm run build
 - **Supabase** — Banco de dados, autenticação, storage
 - **RAWG Video Games Database** — Metadados, screenshots, ratings (+500k jogos)
 - **YouTube Data API v3** — Trailers e gameplay
-- **RetroAchievements** — Conquistas retro (API pública, sem backend)
+- **RetroAchievements** — Conquistas retro via rota no servidor (`/api/retroachievements/[gameId]`), chave nunca exposta ao navegador
 
 ---
 
