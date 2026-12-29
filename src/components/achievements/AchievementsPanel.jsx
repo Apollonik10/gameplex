@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Trophy, Lock, Star, ExternalLink } from "lucide-react";
-import { getGameWithUserProgress } from "@/services/retroachievements.service";
 
 /**
  * AchievementsPanel — exibe conquistas do RetroAchievements para um jogo.
@@ -11,21 +10,22 @@ import { getGameWithUserProgress } from "@/services/retroachievements.service";
  *   raGameId  {number|string}  — ID do jogo no RetroAchievements
  *   gameTitle {string}         — Nome do jogo (para link externo)
  *
- * Requer NEXT_PUBLIC_RA_USERNAME e NEXT_PUBLIC_RA_API_KEY no .env.local.
+ * Busca via /api/retroachievements/[gameId] (servidor), para a chave
+ * do RetroAchievements nunca ir ao navegador.
  */
 export default function AchievementsPanel({ raGameId, gameTitle }) {
   const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(raGameId));
 
   useEffect(() => {
-    if (!raGameId) {
-      setLoading(false);
-      return;
-    }
-    getGameWithUserProgress(raGameId).then((result) => {
-      setData(result);
-      setLoading(false);
-    });
+    if (!raGameId) return;
+    fetch(`/api/retroachievements/${encodeURIComponent(raGameId)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .catch(() => null)
+      .then((result) => {
+        setData(result);
+        setLoading(false);
+      });
   }, [raGameId]);
 
   if (!raGameId) return null;

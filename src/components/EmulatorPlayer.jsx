@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { X, FolderOpen, Loader2, AlertTriangle, Play } from "lucide-react";
 import { EJS_SYSTEMS, EMULATORJS_CDN } from "@/lib/constants";
 
@@ -19,33 +19,28 @@ export default function EmulatorPlayer({ game, localFile, romUrl, onClose }) {
   const objectUrlRef = useRef(null);
   const scriptRef = useRef(null);
 
-  const [status, setStatus] = useState("idle"); // idle | preparing | ready | error | unsupported | needs-file
+  const [bootState, setBootState] = useState(null); // ready | error | needs-file
   const [errorMsg, setErrorMsg] = useState("");
-  const [gameUrl, setGameUrl] = useState(null);
+  const [pickedUrl, setPickedUrl] = useState(null);
 
   const platformShortName = game.platforms?.short_name;
   const systemInfo = EJS_SYSTEMS[platformShortName];
 
-  // Verifica suporte ao sistema
+  // Prioridade: arquivo escolhido > arquivo local > URL direta > pedir arquivo
+  const localObjectUrl = useMemo(
+    () => (localFile ? URL.createObjectURL(localFile) : null),
+    [localFile],
+  );
   useEffect(() => {
-    if (!systemInfo) {
-      setStatus("unsupported");
-      return;
-    }
+    return () => {
+      if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
+    };
+  }, [localObjectUrl]);
 
-    // Prioridade: arquivo local fornecido > URL direta > pedir arquivo ao usuário
-    if (localFile) {
-      const url = URL.createObjectURL(localFile);
-      objectUrlRef.current = url;
-      setGameUrl(url);
-      setStatus("preparing");
-    } else if (romUrl) {
-      setGameUrl(romUrl);
-      setStatus("preparing");
-    } else {
-      setStatus("needs-file");
-    }
-  }, [systemInfo, localFile, romUrl]);
+  const gameUrl = pickedUrl || localObjectUrl || romUrl || null;
+  const status = !systemInfo
+    ? "unsupported"
+    : bootState || (gameUrl ? "preparing" : "needs-file");
 
   // Seleção manual de arquivo (caso não tenha sido passado via props)
   const handlePickFile = (e) => {
@@ -54,8 +49,8 @@ export default function EmulatorPlayer({ game, localFile, romUrl, onClose }) {
     if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
     const url = URL.createObjectURL(file);
     objectUrlRef.current = url;
-    setGameUrl(url);
-    setStatus("preparing");
+    setPickedUrl(url);
+    setBootState(null);
   };
 
   // Injeta o EmulatorJS quando gameUrl estiver pronto
@@ -83,11 +78,11 @@ export default function EmulatorPlayer({ game, localFile, romUrl, onClose }) {
       script.src = `${EMULATORJS_CDN}loader.js`;
       script.async = true;
       script.onload = () => {
-        if (!cancelled) setStatus("ready");
+        if (!cancelled) setBootState("ready");
       };
       script.onerror = () => {
         if (!cancelled) {
-          setStatus("error");
+          setBootState("error");
           setErrorMsg("Falha ao carregar o EmulatorJS. Verifique sua conexão com a internet.");
         }
       };
@@ -187,8 +182,8 @@ export default function EmulatorPlayer({ game, localFile, romUrl, onClose }) {
           >
             <button
               onClick={() => {
-                setStatus("needs-file");
-                setGameUrl(null);
+                setBootState("needs-file");
+                setPickedUrl(null);
               }}
               className="mt-4 text-sm text-zinc-500 hover:text-white transition underline"
             >

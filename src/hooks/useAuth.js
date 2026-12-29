@@ -3,15 +3,12 @@ import { getSupabase } from '@/lib/supabase/client';
 
 export function useAuth() {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => Boolean(getSupabase()));
 
   useEffect(() => {
     try {
       const supabase = getSupabase();
-      if (!supabase) {
-        setLoading(false);
-        return;
-      }
+      if (!supabase) return;
 
       supabase.auth.getSession().then(({ data: { session } }) => {
         setUser(session?.user ?? null);
@@ -28,7 +25,7 @@ export function useAuth() {
 
       return () => subscription.unsubscribe();
     } catch {
-      setLoading(false);
+      // sem Supabase configurado: loading ja nasce false
     }
   }, []);
 
