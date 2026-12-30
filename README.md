@@ -2,7 +2,7 @@
 
 Catálogo de jogos retro estilo Netflix. PWA mobile-first com dark theme, carrosséis por plataforma, hero banner rotativo, página de detalhes com specs técnicas, vídeos do YouTube, conquistas RetroAchievements e sistema de favoritos.
 
-**Demo:** [gameplex-ten.vercel.app](https://gameplex-ten.vercel.app)
+**Demo:** [gameplex-apollonik.vercel.app](https://gameplex-apollonik.vercel.app)
 
 ---
 

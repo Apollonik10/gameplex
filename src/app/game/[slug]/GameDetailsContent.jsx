@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { Heart, Share2, ArrowLeft, Camera, MonitorPlay, Gamepad2, Play, FolderOpen } from "lucide-react";
+import { Heart, Share2, Check, ArrowLeft, Camera, MonitorPlay, Gamepad2, Play, FolderOpen } from "lucide-react";
+import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import PlatformBadge from "@/components/platform-badge/PlatformBadge";
 import YouTubePlayer from "@/components/youtube-player/YouTubePlayer";
@@ -16,6 +17,8 @@ import { EJS_SYSTEMS } from "@/lib/constants";
 import { getSavedFolder, findRomInFolder, pickRomFolder, isSupported as isFsSupported } from "@/lib/rom-folder";
 
 export default function GameDetailsContent({ game, glossary = [] }) {
+  const router = useRouter();
+  const pathname = usePathname();
   const { user } = useAuth();
   const { isFavorite, addFavorite, removeFavorite } = useFavorites(user?.id);
   const { record } = usePlayHistory(user?.id);
@@ -24,6 +27,7 @@ export default function GameDetailsContent({ game, glossary = [] }) {
   const [showPlayer, setShowPlayer] = useState(false);
   const [romFile, setRomFile] = useState(null);
   const [folderSaved, setFolderSaved] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
 
   const systemSupported = Boolean(EJS_SYSTEMS[game.platforms?.short_name]);
 
@@ -71,13 +75,39 @@ export default function GameDetailsContent({ game, glossary = [] }) {
 
   const toggleFavorite = () => {
     if (!user) {
-      alert("Você precisa estar logado para favoritar um jogo.");
+      // Sem login, leva para a tela de entrada e volta para este jogo depois
+      router.push(`/auth?next=${encodeURIComponent(pathname)}`);
       return;
     }
     if (favorite) {
       removeFavorite.mutate(game.id);
     } else {
       addFavorite.mutate(game.id);
+    }
+  };
+
+  const handleShare = async () => {
+    const shareData = {
+      title: `${game.title} — GamePlex`,
+      text: `Olha esse jogo no GamePlex: ${game.title}`,
+      url: window.location.href,
+    };
+    // Celular: menu nativo de compartilhar (WhatsApp, etc.)
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+      } catch {
+        // Usuário cancelou o compartilhamento; nada a fazer
+      }
+      return;
+    }
+    // Computador: copia o link e mostra confirmação no botão
+    try {
+      await navigator.clipboard.writeText(shareData.url);
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 2000);
+    } catch {
+      // Clipboard indisponível (contexto inseguro); ignora
     }
   };
 
@@ -202,8 +232,17 @@ export default function GameDetailsContent({ game, glossary = [] }) {
                   {favorite ? "Na Minha Lista" : "Minha Lista"}
                 </button>
 
-                <button className="flex items-center justify-center rounded-full bg-zinc-800/80 backdrop-blur-sm p-4 hover:bg-zinc-700 transition border border-zinc-700">
-                  <Share2 size={20} />
+                <button
+                  onClick={handleShare}
+                  title={linkCopied ? "Link copiado!" : "Compartilhar"}
+                  aria-label="Compartilhar"
+                  className={`flex items-center justify-center rounded-full backdrop-blur-sm p-4 transition border ${
+                    linkCopied
+                      ? "bg-green-900/30 border-green-700 text-green-400"
+                      : "bg-zinc-800/80 border-zinc-700 hover:bg-zinc-700"
+                  }`}
+                >
+                  {linkCopied ? <Check size={20} /> : <Share2 size={20} />}
                 </button>
 
                 {isFsSupported() && systemSupported && (
