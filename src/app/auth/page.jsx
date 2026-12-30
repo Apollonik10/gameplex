@@ -6,6 +6,15 @@ import { motion } from "framer-motion";
 import { Mail, Loader2, Github } from "lucide-react";
 
 export default function AuthPage() {
+  // Para onde voltar depois do login (ex.: o jogo que a pessoa queria favoritar).
+  // Só caminho interno, para não virar redirecionamento para outro site.
+  const getNext = () => {
+    const raw = new URLSearchParams(window.location.search).get("next");
+    return raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/";
+  };
+  const callbackUrl = () =>
+    `${window.location.origin}/auth/callback?next=${encodeURIComponent(getNext())}`;
+
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState(null);
@@ -18,7 +27,7 @@ export default function AuthPage() {
     const { error } = await getSupabase().auth.signInWithOtp({
       email,
       options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
+        emailRedirectTo: callbackUrl(),
       },
     });
 
@@ -34,7 +43,7 @@ export default function AuthPage() {
     await getSupabase().auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
+        redirectTo: callbackUrl(),
       }
     });
   };
